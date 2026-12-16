@@ -98,9 +98,9 @@ Solapi·카카오 채널·템플릿 준비 방법은 [docs/alimtalk-setup.md](do
 `main` 브랜치에 push 하면 `.github/workflows/deploy.yml` 이 자동으로 빌드·배포합니다.
 
 1. 저장소 **Settings → Pages → Source: GitHub Actions**
-2. **Settings → Secrets and variables → Actions → Variables** 에 추가
-   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (publishable 키), `VITE_ACADEMY_NAME`(선택)
-   - publishable 키는 공개돼도 되는 키입니다. 데이터는 RLS 로 로그인 사용자만 접근할 수 있습니다.
+2. Supabase 주소·publishable 키는 `deploy.yml` 에 기본값으로 들어 있습니다. (공개돼도 되는 값, 데이터는 RLS 로 보호)
+   다른 프로젝트를 쓰려면 **Settings → Secrets and variables → Actions → Variables** 에
+   `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ACADEMY_NAME` 을 만들면 그 값이 우선합니다.
 3. **Actions** 탭에서 실행 결과 확인 → `https://<GitHub 아이디>.github.io/<저장소 이름>/`
 
 HashRouter(`/#/students`)를 사용하므로 새로고침해도 404 가 나지 않습니다.
@@ -131,6 +131,6 @@ HashRouter(`/#/students`)를 사용하므로 새로고침해도 404 가 나지 �
 | 증상 | 확인할 것 |
 |---|---|
 | 로그인이 안 됨 | Authentication → Users 에 계정이 있고 *Confirmed* 인지 |
-| 배포 사이트가 흰 화면 | Actions Variables 에 `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` 가 있는지, 다시 배포했는지 |
+| 배포 사이트가 흰 화면 | Actions 실행이 성공했는지, `deploy.yml` 의 Supabase 주소·키가 맞는지 |
 | 알림톡이 "(시뮬레이션)" 으로만 기록됨 | Edge Function 시크릿(`SOLAPI_*`)과 템플릿 ID 등록 여부 |
 | 알림톡 발송 실패 | 앱의 미리보기 문구와 승인된 템플릿 문구가 일치하는지, Solapi 잔액, 발송 이력(`alimtalk_logs.error_message`) |

@@ -1,9 +1,10 @@
 # main 브랜치에 push 하면 자동으로 빌드해서 GitHub Pages 에 배포합니다.
-# 필요한 설정 (저장소 → Settings → Secrets and variables → Actions → Variables 탭)
-#   VITE_SUPABASE_URL        https://xxxx.supabase.co
-#   VITE_SUPABASE_ANON_KEY   publishable(anon) 키 — 공개돼도 되는 키 (RLS 로 보호)
-#   VITE_ACADEMY_NAME        (선택) 학원 이름
 # Settings → Pages → Source 는 "GitHub Actions" 로 설정합니다.
+#
+# Supabase 주소와 publishable 키는 브라우저에 공개되는 값이라(RLS 로 보호) 아래에 기본값으로 적어 두었습니다.
+# 다른 Supabase 프로젝트를 쓰려면 저장소 Settings → Secrets and variables → Actions → Variables 에
+# VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY / VITE_ACADEMY_NAME 을 만들면 그 값이 우선 적용됩니다.
+# ⚠️ Solapi 키 같은 비밀값은 절대 여기에 넣지 마세요 (Supabase Edge Function 시크릿에만 저장).
 name: Deploy to GitHub Pages
 
 on:
@@ -36,9 +37,9 @@ jobs:
       - name: Build
         run: npm run build
         env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
-          VITE_ACADEMY_NAME: ${{ vars.VITE_ACADEMY_NAME }}
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://uuwrdernyiyalmontyti.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY || 'sb_publishable_C6gcURBltvmphwWOpcPIdQ__TXX0ifU' }}
+          VITE_ACADEMY_NAME: ${{ vars.VITE_ACADEMY_NAME || '범수학과학학원' }}
 
       # HashRouter 를 쓰므로 새로고침해도 404 가 나지 않지만,
       # 잘못된 경로로 들어온 경우를 대비해 404.html 을 index.html 로 복사

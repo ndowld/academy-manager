@@ -7,7 +7,7 @@ import { cn, errorMessage, formatPhone, toDateString } from '@/lib/utils'
 import { useRoster } from '@/hooks/useRoster'
 import type { Attendance, ClassRoom, Student } from '@/types/database'
 import { ClassDatePicker } from '@/components/ClassDatePicker'
-import { Button, Card, EmptyState, Modal, PageHeader, Spinner, StatusBadge, useToast } from '@/components/ui'
+import { Button, Card, CopyButton, EmptyState, Modal, PageHeader, Spinner, StatusBadge, useToast } from '@/components/ui'
 
 const STATUS_STYLE: Record<AttendanceStatus, string> = {
   출석: 'border-emerald-500 bg-emerald-500 text-white',
@@ -262,12 +262,18 @@ export default function AttendancePage() {
       >
         <p className="mb-3 text-sm text-slate-500">아직 알림톡을 보내지 않은 학생만 발송합니다.</p>
         <ul className="space-y-2">
-          {pendingNotify.map((s) => (
-            <li key={s.id} className="rounded-xl bg-slate-50 p-3">
-              <p className="mb-1 text-xs text-slate-500">{s.name} 학부모 · {formatPhone(s.parent_phone)}</p>
-              <p className="text-sm whitespace-pre-line">{buildMessage(s, records[s.id]).text}</p>
-            </li>
-          ))}
+          {pendingNotify.map((s) => {
+            const text = buildMessage(s, records[s.id]).text
+            return (
+              <li key={s.id} className="rounded-xl bg-slate-50 p-3">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <p className="text-xs text-slate-500">{s.name} 학부모 · {formatPhone(s.parent_phone)}</p>
+                  <CopyButton text={text} label={s.name} />
+                </div>
+                <p className="text-sm whitespace-pre-line">{text}</p>
+              </li>
+            )
+          })}
         </ul>
       </Modal>
     </>

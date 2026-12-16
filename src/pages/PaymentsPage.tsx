@@ -6,7 +6,7 @@ import { paymentMessage, sendAlimtalk } from '@/lib/alimtalk'
 import { cn, errorMessage, formatAmountInput, formatPhone, formatWon, matchesQuery, onlyDigits, toDateString } from '@/lib/utils'
 import type { Payment, Student } from '@/types/database'
 import {
-  Button, Card, ConfirmDialog, EmptyState, Field, FilterChips, Input, Modal, PageHeader, SearchInput,
+  Button, Card, ConfirmDialog, CopyButton, EmptyState, Field, FilterChips, Input, Modal, PageHeader, SearchInput,
   Select, Spinner, StatusBadge, Textarea, useToast,
 } from '@/components/ui'
 
@@ -451,29 +451,33 @@ function NoticeModal({ open, rows, year, month, onClose, onDone }: {
       <ul className="space-y-2">
         {rows.map((r) => {
           const on = selected.has(r.id)
+          const text = contentOf(r).text
           return (
             <li key={r.id} className={cn('rounded-xl border p-3', on ? 'border-brand-200 bg-brand-50/40' : 'border-slate-200 opacity-60')}>
-              <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={on}
-                  onChange={() =>
-                    setSelected((prev) => {
-                      const next = new Set(prev)
-                      if (next.has(r.id)) next.delete(r.id)
-                      else next.add(r.id)
-                      return next
-                    })
-                  }
-                  className="size-4 accent-brand-600"
-                />
-                <span className="font-medium">{r.student?.name}</span>
-                <span className="text-xs text-slate-500">{formatPhone(r.student?.parent_phone)}</span>
-                {r.notified_at && (
-                  <span className="ml-auto text-xs text-amber-600">이전 발송 {formatLocalMonthDay(r.notified_at)}</span>
-                )}
-              </label>
-              <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{contentOf(r).text}</p>
+              <div className="mb-2 flex items-center gap-2 text-sm">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={on}
+                    onChange={() =>
+                      setSelected((prev) => {
+                        const next = new Set(prev)
+                        if (next.has(r.id)) next.delete(r.id)
+                        else next.add(r.id)
+                        return next
+                      })
+                    }
+                    className="size-4 accent-brand-600"
+                  />
+                  <span className="font-medium">{r.student?.name}</span>
+                  <span className="truncate text-xs text-slate-500">{formatPhone(r.student?.parent_phone)}</span>
+                  {r.notified_at && (
+                    <span className="ml-auto text-xs text-amber-600">이전 발송 {formatLocalMonthDay(r.notified_at)}</span>
+                  )}
+                </label>
+                <CopyButton text={text} label={r.student?.name} />
+              </div>
+              <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{text}</p>
             </li>
           )
         })}

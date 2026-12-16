@@ -7,7 +7,7 @@ import { cn, errorMessage, formatPhone, toDateString } from '@/lib/utils'
 import { useRoster } from '@/hooks/useRoster'
 import type { ClassRoom, DailyLog, DailyLogEntry, Student } from '@/types/database'
 import { ClassDatePicker } from '@/components/ClassDatePicker'
-import { Button, Card, EmptyState, Field, Input, Modal, PageHeader, Spinner, StatusBadge, Textarea, useToast } from '@/components/ui'
+import { Button, Card, CopyButton, EmptyState, Field, Input, Modal, PageHeader, Spinner, StatusBadge, Textarea, useToast } from '@/components/ui'
 
 type EntryDraft = {
   id?: string
@@ -390,24 +390,27 @@ function ReportModal({ open, onClose, students, build, isSent, onSent }: {
             const on = selected.has(s.id)
             return (
               <li key={s.id} className={cn('rounded-xl border p-3', on ? 'border-brand-200 bg-brand-50/40' : 'border-slate-200 opacity-60')}>
-                <label className="mb-2 flex cursor-pointer items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() =>
-                      setSelected((prev) => {
-                        const next = new Set(prev)
-                        if (next.has(s.id)) next.delete(s.id)
-                        else next.add(s.id)
-                        return next
-                      })
-                    }
-                    className="size-4 accent-brand-600"
-                  />
-                  <span className="font-medium">{s.name}</span>
-                  <span className="text-xs text-slate-500">{formatPhone(s.parent_phone)}</span>
-                  {isSent(s) && <span className="ml-auto text-xs text-emerald-600">발송됨</span>}
-                </label>
+                <div className="mb-2 flex items-center gap-2 text-sm">
+                  <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={on}
+                      onChange={() =>
+                        setSelected((prev) => {
+                          const next = new Set(prev)
+                          if (next.has(s.id)) next.delete(s.id)
+                          else next.add(s.id)
+                          return next
+                        })
+                      }
+                      className="size-4 accent-brand-600"
+                    />
+                    <span className="font-medium">{s.name}</span>
+                    <span className="truncate text-xs text-slate-500">{formatPhone(s.parent_phone)}</span>
+                    {isSent(s) && <span className="ml-auto text-xs text-emerald-600">발송됨</span>}
+                  </label>
+                  <CopyButton text={m.text} label={s.name} />
+                </div>
                 <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{m.text}</p>
               </li>
             )

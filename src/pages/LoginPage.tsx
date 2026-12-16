@@ -4,6 +4,7 @@ import { GraduationCap } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
 import { isSupabaseConfigured } from '@/lib/supabase'
 import { errorMessage } from '@/lib/utils'
+import { ACADEMY_NAME } from '@/lib/alimtalk'
 import { Button, Field, Input } from '@/components/ui'
 
 export default function LoginPage() {
@@ -40,7 +41,7 @@ export default function LoginPage() {
           <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-lg shadow-brand-600/20">
             <GraduationCap className="size-6" />
           </div>
-          <h1 className="text-xl font-bold">학원 관리 시스템</h1>
+          <h1 className="text-xl font-bold">{ACADEMY_NAME}</h1>
           <p className="mt-1 text-sm text-slate-500">원장·강사 계정으로 로그인하세요</p>
         </div>
 

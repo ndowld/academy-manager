@@ -10,7 +10,7 @@ import type { AlimtalkType } from './constants'
  *   실제 문자는 나가지 않고, 발송 이력(alimtalk_logs)에 status='simulated' 로만 기록됩니다.
  */
 
-export const ACADEMY_NAME = import.meta.env.VITE_ACADEMY_NAME?.trim() || '수학학원'
+export const ACADEMY_NAME = import.meta.env.VITE_ACADEMY_NAME?.trim() || '범수학과학학원'
 
 export interface AlimtalkMessage {
   type: AlimtalkType

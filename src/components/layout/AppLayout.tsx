@@ -5,6 +5,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/lib/utils'
 import { Modal } from '@/components/ui'
 import { NAV_ITEMS } from './nav'
+import { ACADEMY_NAME } from '@/lib/alimtalk'
 
 export function AppLayout() {
   const { user, signOut } = useAuth()
@@ -20,7 +21,7 @@ export function AppLayout() {
           <div className="flex size-9 items-center justify-center rounded-xl bg-brand-600 text-white">
             <GraduationCap className="size-5" />
           </div>
-          <span className="font-bold">학원 관리</span>
+          <span className="truncate font-bold">{ACADEMY_NAME}</span>
         </div>
         <nav className="flex-1 space-y-0.5 px-3">
           {NAV_ITEMS.map(({ to, label, icon: Icon }) => (

@@ -8,7 +8,9 @@ import DashboardPage from '@/pages/DashboardPage'
 import ConsultationsPage from '@/pages/ConsultationsPage'
 import StudentsPage from '@/pages/StudentsPage'
 import ClassesPage from '@/pages/ClassesPage'
-import ComingSoonPage from '@/pages/ComingSoonPage'
+import AttendancePage from '@/pages/AttendancePage'
+import DailyLogsPage from '@/pages/DailyLogsPage'
+import PaymentsPage from '@/pages/PaymentsPage'
 
 export default function App() {
   return (
@@ -22,9 +24,9 @@ export default function App() {
               <Route path="consultations" element={<ConsultationsPage />} />
               <Route path="students" element={<StudentsPage />} />
               <Route path="classes" element={<ClassesPage />} />
-              <Route path="attendance" element={<ComingSoonPage title="출결 관리" />} />
-              <Route path="daily-logs" element={<ComingSoonPage title="수업 기록" />} />
-              <Route path="payments" element={<ComingSoonPage title="수강료 관리" />} />
+              <Route path="attendance" element={<AttendancePage />} />
+              <Route path="daily-logs" element={<DailyLogsPage />} />
+              <Route path="payments" element={<PaymentsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

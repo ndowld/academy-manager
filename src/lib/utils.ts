@@ -30,6 +30,12 @@ export function onlyDigits(value: string) {
   return value.replace(/\D/g, '')
 }
 
+/** 한국 전화번호 자릿수 검증 (숫자 9~11자리) */
+export function isValidPhone(value: string) {
+  const len = onlyDigits(value).length
+  return len >= 9 && len <= 11
+}
+
 /** Supabase/일반 에러 → 사용자에게 보여줄 한국어 메시지 */
 export function errorMessage(error: unknown): string {
   if (!error) return '알 수 없는 오류가 발생했습니다.'

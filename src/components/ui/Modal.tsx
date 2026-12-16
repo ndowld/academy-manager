@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -12,19 +12,41 @@ interface Props {
   size?: 'md' | 'lg'
 }
 
+/** 중첩 모달에서 최상단 모달만 Esc로 닫고 body 스크롤을 안전하게 복구 */
+const modalStack: symbol[] = []
+let savedBodyOverflow: string | null = null
+
 /** 모바일에서는 하단 시트, PC에서는 가운데 대화상자로 표시 */
 export function Modal({ open, onClose, title, children, footer, size = 'md' }: Props) {
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const token = Symbol()
+    if (modalStack.length === 0) {
+      savedBodyOverflow = document.body.style.overflow
+      document.body.style.overflow = 'hidden'
+    }
+    modalStack.push(token)
+
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && modalStack[modalStack.length - 1] === token) {
+        onCloseRef.current()
+      }
+    }
     document.addEventListener('keydown', onKey)
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+
     return () => {
       document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = prev
+      const idx = modalStack.lastIndexOf(token)
+      if (idx !== -1) modalStack.splice(idx, 1)
+      if (modalStack.length === 0 && savedBodyOverflow !== null) {
+        document.body.style.overflow = savedBodyOverflow
+        savedBodyOverflow = null
+      }
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 

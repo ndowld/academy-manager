@@ -4,7 +4,7 @@ import { Pencil, Phone, Plus, Trash2, Users } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { GRADES, STUDENT_STATUSES, type StudentStatus } from '@/lib/constants'
 import {
-  errorMessage, formatAmountInput, formatPhone, formatWon, matchesQuery, onlyDigits, toDateString,
+  errorMessage, formatAmountInput, formatPhone, formatWon, isValidPhone, matchesQuery, onlyDigits, toDateString,
 } from '@/lib/utils'
 import type { ClassRoom, Student } from '@/types/database'
 import {
@@ -21,8 +21,8 @@ const emptyForm = (): Form => ({
   status: '재원', monthly_fee: '', payment_day: '', notes: '',
 })
 const toForm = (s: Student): Form => ({
-  name: s.name, school: s.school ?? '', grade: s.grade ?? '', student_phone: s.student_phone ?? '',
-  parent_phone: s.parent_phone, enrolled_at: s.enrolled_at, status: s.status,
+  name: s.name, school: s.school ?? '', grade: s.grade ?? '', student_phone: formatPhone(s.student_phone),
+  parent_phone: formatPhone(s.parent_phone), enrolled_at: s.enrolled_at, status: s.status,
   monthly_fee: s.monthly_fee ? s.monthly_fee.toLocaleString('ko-KR') : '', payment_day: s.payment_day ? String(s.payment_day) : '',
   notes: s.notes ?? '',
 })
@@ -98,12 +98,17 @@ export default function StudentsPage() {
 
   async function onSave(e: FormEvent) {
     e.preventDefault()
+    if (!form.name.trim()) return toast('학생 이름을 입력하세요.', 'error')
+    if (!isValidPhone(form.parent_phone)) return toast('학부모 연락처를 올바르게 입력하세요. (숫자 9~11자리)', 'error')
+    if (form.student_phone.trim() && !isValidPhone(form.student_phone)) {
+      return toast('학생 연락처를 올바르게 입력하세요. (숫자 9~11자리)', 'error')
+    }
     setSaving(true)
     const payload = {
       name: form.name.trim(),
       school: form.school.trim() || null,
       grade: form.grade || null,
-      student_phone: form.student_phone ? onlyDigits(form.student_phone) : null,
+      student_phone: form.student_phone.trim() ? onlyDigits(form.student_phone) : null,
       parent_phone: onlyDigits(form.parent_phone),
       enrolled_at: form.enrolled_at,
       status: form.status,
@@ -114,8 +119,18 @@ export default function StudentsPage() {
     const { error } = editing
       ? await supabase.from('students').update(payload).eq('id', editing.id)
       : await supabase.from('students').insert(payload)
+    if (error) {
+      setSaving(false)
+      return toast(errorMessage(error), 'error')
+    }
+    if (editing && form.status === '퇴원' && (classMap[editing.id]?.length ?? 0) > 0) {
+      const { error: enrErr } = await supabase.from('enrollments').delete().eq('student_id', editing.id)
+      if (enrErr) {
+        setSaving(false)
+        return toast(errorMessage(enrErr), 'error')
+      }
+    }
     setSaving(false)
-    if (error) return toast(errorMessage(error), 'error')
     toast(editing ? '학생 정보를 수정했습니다.' : '학생을 등록했습니다.')
     setFormOpen(false)
     load()
@@ -229,7 +244,14 @@ export default function StudentsPage() {
           <Field label="이름" required>
             <Input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </Field>
-          <Field label="상태">
+          <Field
+            label="상태"
+            hint={
+              editing && form.status === '퇴원' && (classMap[editing.id]?.length ?? 0) > 0
+                ? '저장 시 소속 반 배정이 자동으로 해제됩니다.'
+                : undefined
+            }
+          >
             <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as StudentStatus })}>
               {STUDENT_STATUSES.map((s) => <option key={s}>{s}</option>)}
             </Select>

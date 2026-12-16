@@ -304,13 +304,14 @@ function AssignModal({ classRoom, onClose, onSaved }: {
     setLoading(true)
     setQuery('')
     Promise.all([
-      supabase.from('students').select('*').neq('status', '퇴원').order('name'),
+      supabase.from('students').select('*').order('name'),
       supabase.from('enrollments').select('student_id').eq('class_id', classRoom.id),
     ]).then(([st, enr]) => {
       const err = st.error ?? enr.error
       if (err) toast(errorMessage(err), 'error')
       const ids = new Set((enr.data ?? []).map((e) => e.student_id))
-      setStudents(st.data ?? [])
+      // 퇴원생은 기본 숨기되, 이미 이 반에 배정돼 있는 경우는 해제할 수 있도록 표시
+      setStudents((st.data ?? []).filter((s) => s.status !== '퇴원' || ids.has(s.id)))
       setInitial(ids)
       setSelected(new Set(ids))
       setLoading(false)

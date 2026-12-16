@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { MessageSquareText, Pencil, Phone, Plus, Trash2, UserPlus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { CONSULTATION_STATUSES, GRADES, type ConsultationStatus } from '@/lib/constants'
-import { errorMessage, formatAmountInput, formatPhone, matchesQuery, onlyDigits, toDateString } from '@/lib/utils'
+import { errorMessage, formatAmountInput, formatPhone, isValidPhone, matchesQuery, onlyDigits, toDateString } from '@/lib/utils'
 import type { Consultation } from '@/types/database'
 import {
   Button, Card, ConfirmDialog, EmptyState, Field, FilterChips, Input, Modal, PageHeader,
@@ -62,7 +62,7 @@ export default function ConsultationsPage() {
   function openEdit(c: Consultation) {
     setEditing(c)
     setForm({
-      student_name: c.student_name, school: c.school ?? '', grade: c.grade ?? '', parent_phone: c.parent_phone ?? '',
+      student_name: c.student_name, school: c.school ?? '', grade: c.grade ?? '', parent_phone: formatPhone(c.parent_phone),
       source: c.source ?? '', content: c.content ?? '', status: c.status, consulted_at: c.consulted_at,
     })
     setFormOpen(true)
@@ -70,13 +70,17 @@ export default function ConsultationsPage() {
 
   async function onSave(e: FormEvent) {
     e.preventDefault()
+    if (!form.student_name.trim()) return toast('학생 이름을 입력하세요.', 'error')
+    if (form.parent_phone?.trim() && !isValidPhone(form.parent_phone)) {
+      return toast('학부모 연락처를 올바르게 입력하세요. (숫자 9~11자리)', 'error')
+    }
     setSaving(true)
     const payload = {
       ...form,
       student_name: form.student_name.trim(),
       school: form.school?.trim() || null,
       grade: form.grade || null,
-      parent_phone: form.parent_phone ? onlyDigits(form.parent_phone) : null,
+      parent_phone: form.parent_phone?.trim() ? onlyDigits(form.parent_phone) : null,
       source: form.source || null,
       content: form.content?.trim() || null,
     }
@@ -165,6 +169,7 @@ export default function ConsultationsPage() {
                         className="h-8 w-28 text-xs"
                         aria-label="상태 변경"
                       >
+                        {c.status === '등록확정' && <option value="등록확정" disabled>등록확정</option>}
                         {CONSULTATION_STATUSES.filter((s) => s !== '등록확정').map((s) => <option key={s}>{s}</option>)}
                       </Select>
                       <Button size="sm" icon={<UserPlus className="size-4" />} onClick={() => setConverting(c)}>
@@ -221,6 +226,7 @@ export default function ConsultationsPage() {
           {!editing?.converted_student_id && (
             <Field label="상태" className="col-span-2">
               <Select value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as ConsultationStatus })}>
+                {form.status === '등록확정' && <option value="등록확정" disabled>등록확정</option>}
                 {CONSULTATION_STATUSES.filter((s) => s !== '등록확정').map((s) => <option key={s}>{s}</option>)}
               </Select>
             </Field>
@@ -272,13 +278,19 @@ function ConvertModal({ consultation: c, onClose, onDone }: {
       setFee('')
       setPayDay('')
       setStudentPhone('')
-      setParentPhone(c.parent_phone ?? '')
+      setParentPhone(formatPhone(c.parent_phone))
     }
   }, [c])
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (!c) return
+    if (!c.parent_phone && !isValidPhone(parentPhone)) {
+      return toast('학부모 연락처를 올바르게 입력하세요. (숫자 9~11자리)', 'error')
+    }
+    if (studentPhone.trim() && !isValidPhone(studentPhone)) {
+      return toast('학생 연락처를 올바르게 입력하세요. (숫자 9~11자리)', 'error')
+    }
     setSaving(true)
     try {
       // 상담에 학부모 연락처가 없었다면 먼저 채워 넣음
@@ -290,7 +302,7 @@ function ConvertModal({ consultation: c, onClose, onDone }: {
         p_consultation_id: c.id,
         p_monthly_fee: Number(onlyDigits(fee) || 0),
         p_payment_day: payDay ? Number(payDay) : null,
-        p_student_phone: studentPhone ? onlyDigits(studentPhone) : null,
+        p_student_phone: studentPhone.trim() ? onlyDigits(studentPhone) : null,
       })
       if (error) throw error
       toast(`${c.student_name} 학생을 등록했습니다.`)

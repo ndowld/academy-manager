@@ -8,6 +8,6 @@ export function RequireAuth() {
   const location = useLocation()
 
   if (loading) return <Spinner label="로그인 상태 확인 중…" />
-  if (!session) return <Navigate to="/login" replace state={{ from: location.pathname }} />
+  if (!session) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
   return <Outlet />
 }

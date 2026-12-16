@@ -1,5 +1,7 @@
 # 범수학과학학원 관리 시스템
 
+> 원장·강사용 사용 설명서: [docs/user-guide.md](docs/user-guide.md)
+
 중고등 수학학원 통합 관리 웹앱입니다. **월 구독료 없이** 아래 3가지 서비스만으로 동작합니다.
 
 | 역할 | 서비스 | 비용 |
@@ -110,6 +112,7 @@ HashRouter(`/#/students`)를 사용하므로 새로고침해도 404 가 나지 �
 ```
 ├─ .github/workflows/deploy.yml   # GitHub Pages 자동 배포
 ├─ docs/alimtalk-setup.md         # Solapi·카카오 채널·템플릿 준비 가이드
+├─ docs/user-guide.md            # 원장·강사용 사용 설명서
 ├─ src/
 │  ├─ components/layout/          # 사이드바 / 하단 탭바 / 인증 가드
 │  ├─ components/ui/              # 버튼·모달·배지 등 공용 컴포넌트

@@ -1,0 +1,59 @@
+# main 브랜치에 push 하면 자동으로 빌드해서 GitHub Pages 에 배포합니다.
+# 필요한 설정 (저장소 → Settings → Secrets and variables → Actions → Variables 탭)
+#   VITE_SUPABASE_URL        https://xxxx.supabase.co
+#   VITE_SUPABASE_ANON_KEY   publishable(anon) 키 — 공개돼도 되는 키 (RLS 로 보호)
+#   VITE_ACADEMY_NAME        (선택) 학원 이름
+# Settings → Pages → Source 는 "GitHub Actions" 로 설정합니다.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+          VITE_ACADEMY_NAME: ${{ vars.VITE_ACADEMY_NAME }}
+
+      # HashRouter 를 쓰므로 새로고침해도 404 가 나지 않지만,
+      # 잘못된 경로로 들어온 경우를 대비해 404.html 을 index.html 로 복사
+      - run: cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

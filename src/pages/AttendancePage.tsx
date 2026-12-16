@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BellRing, CheckCheck, ClipboardCheck, MessageSquare, Send } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ATTENDANCE_STATUSES, type AttendanceStatus } from '@/lib/constants'
-import { attendanceText, sendAlimtalk, type AlimtalkMessage } from '@/lib/alimtalk'
+import { attendanceMessage, sendAlimtalk, type AlimtalkMessage } from '@/lib/alimtalk'
 import { cn, errorMessage, formatPhone, toDateString } from '@/lib/utils'
 import { useRoster } from '@/hooks/useRoster'
 import type { Attendance, ClassRoom, Student } from '@/types/database'
@@ -65,7 +65,7 @@ export default function AttendancePage() {
       type: 'attendance',
       studentId: s.id,
       to: s.parent_phone,
-      text: attendanceText({
+      ...attendanceMessage({
         studentName: s.name,
         status: a.status,
         date: a.attend_date,

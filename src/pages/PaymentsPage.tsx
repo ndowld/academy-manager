@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import { BellRing, ChevronLeft, ChevronRight, ListPlus, Pencil, Send, Trash2, Wallet } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus } from '@/lib/constants'
-import { paymentText, sendAlimtalk } from '@/lib/alimtalk'
+import { paymentMessage, sendAlimtalk } from '@/lib/alimtalk'
 import { cn, errorMessage, formatAmountInput, formatPhone, formatWon, matchesQuery, onlyDigits, toDateString } from '@/lib/utils'
 import type { Payment, Student } from '@/types/database'
 import {
@@ -403,8 +403,8 @@ function NoticeModal({ open, rows, year, month, onClose, onDone }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
-  const textOf = (r: Row) =>
-    paymentText({ studentName: r.student!.name, year, month, amount: r.amount, payDay: r.student!.payment_day })
+  const contentOf = (r: Row) =>
+    paymentMessage({ studentName: r.student!.name, year, month, amount: r.amount, payDay: r.student!.payment_day })
 
   async function send() {
     setSending(true)
@@ -415,7 +415,7 @@ function NoticeModal({ open, rows, year, month, onClose, onDone }: {
           type: 'payment' as const,
           studentId: r.student_id,
           to: r.student!.parent_phone,
-          text: textOf(r),
+          ...contentOf(r),
           refTable: 'payments' as const,
           refId: r.id,
         })),
@@ -473,7 +473,7 @@ function NoticeModal({ open, rows, year, month, onClose, onDone }: {
                   <span className="ml-auto text-xs text-amber-600">이전 발송 {formatLocalMonthDay(r.notified_at)}</span>
                 )}
               </label>
-              <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{textOf(r)}</p>
+              <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{contentOf(r).text}</p>
             </li>
           )
         })}

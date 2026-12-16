@@ -1,0 +1,5 @@
+# Supabase CLI 설정 (supabase functions deploy 시 사용)
+# 함수 안에서 직접 로그인 토큰을 검증하므로 게이트웨이 JWT 검증은 끕니다.
+# (새 publishable/secret 키 체계에서도 동작하도록)
+[functions.send-alimtalk]
+verify_jwt = false

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileText, NotebookPen, Save, Send } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { HOMEWORK_STATUSES, type AttendanceStatus, type HomeworkStatus } from '@/lib/constants'
-import { reportText, sendAlimtalk, type AlimtalkMessage } from '@/lib/alimtalk'
+import { reportMessage, sendAlimtalk, type AlimtalkMessage } from '@/lib/alimtalk'
 import { cn, errorMessage, formatPhone, toDateString } from '@/lib/utils'
 import { useRoster } from '@/hooks/useRoster'
 import type { ClassRoom, DailyLog, DailyLogEntry, Student } from '@/types/database'
@@ -188,7 +188,7 @@ export default function DailyLogsPage() {
       type: 'report',
       studentId: s.id,
       to: s.parent_phone,
-      text: reportText({
+      ...reportMessage({
         studentName: s.name,
         date,
         className: cls?.name ?? '',

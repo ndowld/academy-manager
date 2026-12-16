@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { FileText, NotebookPen, Save, Send } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { HOMEWORK_STATUSES, type AttendanceStatus, type HomeworkStatus } from '@/lib/constants'
 import { reportText, sendAlimtalk, type AlimtalkMessage } from '@/lib/alimtalk'
-import { cn, errorMessage, toDateString } from '@/lib/utils'
+import { cn, errorMessage, formatPhone, toDateString } from '@/lib/utils'
 import { useRoster } from '@/hooks/useRoster'
 import type { ClassRoom, DailyLog, DailyLogEntry, Student } from '@/types/database'
 import { ClassDatePicker } from '@/components/ClassDatePicker'
@@ -49,34 +49,41 @@ export default function DailyLogsPage() {
   const [saving, setSaving] = useState(false)
   const [dirty, setDirty] = useState(false)
   const [reportOpen, setReportOpen] = useState(false)
+  const reqIdRef = useRef(0)
 
   useEffect(() => {
     if (rosterError) toast(errorMessage(rosterError), 'error')
   }, [rosterError, toast])
 
   const load = useCallback(async () => {
+    const reqId = ++reqIdRef.current
     setLog(null)
     setProgress('')
     setHomework('')
     setEntries({})
     setAttendance({})
     setDirty(false)
-    if (!classId) return
+    if (!classId) {
+      setLoading(false)
+      return
+    }
     setLoading(true)
     try {
       const [lg, att] = await Promise.all([
         supabase.from('daily_logs').select('*').eq('class_id', classId).eq('log_date', date).maybeSingle(),
         supabase.from('attendance').select('student_id, status').eq('class_id', classId).eq('attend_date', date),
       ])
+      if (reqId !== reqIdRef.current) return
       if (lg.error) throw lg.error
       if (att.error) throw att.error
       setAttendance(Object.fromEntries((att.data ?? []).map((a) => [a.student_id, a.status])))
       if (lg.data) {
+        const ent = await supabase.from('daily_log_entries').select('*').eq('daily_log_id', lg.data.id)
+        if (reqId !== reqIdRef.current) return
+        if (ent.error) throw ent.error
         setLog(lg.data)
         setProgress(lg.data.progress ?? '')
         setHomework(lg.data.homework ?? '')
-        const ent = await supabase.from('daily_log_entries').select('*').eq('daily_log_id', lg.data.id)
-        if (ent.error) throw ent.error
         setEntries(
           Object.fromEntries(
             (ent.data ?? []).map((e: DailyLogEntry) => [
@@ -94,9 +101,9 @@ export default function DailyLogsPage() {
         )
       }
     } catch (e) {
-      toast(errorMessage(e), 'error')
+      if (reqId === reqIdRef.current) toast(errorMessage(e), 'error')
     } finally {
-      setLoading(false)
+      if (reqId === reqIdRef.current) setLoading(false)
     }
   }, [classId, date, toast])
 
@@ -104,7 +111,7 @@ export default function DailyLogsPage() {
 
   const entryOf = (id: string) => entries[id] ?? emptyEntry()
   function patch(id: string, p: Partial<EntryDraft>) {
-    setEntries((prev) => ({ ...prev, [id]: { ...entryOf(id), ...p } }))
+    setEntries((prev) => ({ ...prev, [id]: { ...(prev[id] ?? emptyEntry()), ...p } }))
     setDirty(true)
   }
 
@@ -127,6 +134,7 @@ export default function DailyLogsPage() {
         .map((s) => {
           const e = entries[s.id]
           const { score, total } = parseScore(e.test_score, e.test_total)
+          if (score != null && score < 0) throw new Error(`${s.name}: 점수는 0 이상이어야 합니다.`)
           if (score != null && score > total) throw new Error(`${s.name}: 점수가 만점(${total})보다 큽니다.`)
           return {
             daily_log_id: lg.id,
@@ -185,12 +193,12 @@ export default function DailyLogsPage() {
         date,
         className: cls?.name ?? '',
         attendance: attendance[s.id],
-        progress,
-        homework,
+        progress: progress.trim() || null,
+        homework: homework.trim() || null,
         homeworkStatus: e.homework_status,
         score,
         total,
-        comment: e.comment,
+        comment: e.comment.trim() || null,
       }),
       refTable: 'daily_log_entries',
       refId: e.id!,
@@ -397,7 +405,7 @@ function ReportModal({ open, onClose, students, build, isSent, onSent }: {
                     className="size-4 accent-brand-600"
                   />
                   <span className="font-medium">{s.name}</span>
-                  <span className="text-xs text-slate-500">{s.parent_phone}</span>
+                  <span className="text-xs text-slate-500">{formatPhone(s.parent_phone)}</span>
                   {isSent(s) && <span className="ml-auto text-xs text-emerald-600">발송됨</span>}
                 </label>
                 <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{m.text}</p>

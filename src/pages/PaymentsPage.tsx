@@ -3,7 +3,7 @@ import { BellRing, ChevronLeft, ChevronRight, ListPlus, Pencil, Send, Trash2, Wa
 import { supabase } from '@/lib/supabase'
 import { PAYMENT_METHODS, PAYMENT_STATUSES, type PaymentMethod, type PaymentStatus } from '@/lib/constants'
 import { paymentText, sendAlimtalk } from '@/lib/alimtalk'
-import { cn, errorMessage, formatAmountInput, formatWon, matchesQuery, onlyDigits, toDateString } from '@/lib/utils'
+import { cn, errorMessage, formatAmountInput, formatPhone, formatWon, matchesQuery, onlyDigits, toDateString } from '@/lib/utils'
 import type { Payment, Student } from '@/types/database'
 import {
   Button, Card, ConfirmDialog, EmptyState, Field, FilterChips, Input, Modal, PageHeader, SearchInput,
@@ -11,6 +11,12 @@ import {
 } from '@/components/ui'
 
 type Row = Payment & { student: Student | undefined }
+
+function formatLocalMonthDay(iso: string) {
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso.slice(5, 10).replace('-', '/')
+  return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`
+}
 
 export default function PaymentsPage() {
   const toast = useToast()
@@ -24,6 +30,7 @@ export default function PaymentsPage() {
   const [query, setQuery] = useState('')
 
   const [paying, setPaying] = useState<Row | null>(null)
+  const [reverting, setReverting] = useState<Row | null>(null)
   const [editing, setEditing] = useState<Row | null>(null)
   const [noticeOpen, setNoticeOpen] = useState(false)
 
@@ -64,10 +71,13 @@ export default function PaymentsPage() {
     load()
   }
 
-  async function markUnpaid(r: Row) {
-    const { error } = await supabase.from('payments').update({ status: '미납', paid_at: null, method: null }).eq('id', r.id)
+  async function markUnpaid() {
+    if (!reverting) return
+    const target = reverting
+    const { error } = await supabase.from('payments').update({ status: '미납', paid_at: null, method: null }).eq('id', target.id)
+    setReverting(null)
     if (error) return toast(errorMessage(error), 'error')
-    toast(`${r.student?.name} 학생을 미납으로 되돌렸습니다.`)
+    toast(`${target.student?.name} 학생을 미납으로 되돌렸습니다.`)
     load()
   }
 
@@ -164,7 +174,7 @@ export default function PaymentsPage() {
                   {r.status === '미납' ? (
                     <Button size="sm" onClick={() => setPaying(r)}>완납 처리</Button>
                   ) : (
-                    <Button size="sm" variant="secondary" onClick={() => markUnpaid(r)}>미납으로</Button>
+                    <Button size="sm" variant="secondary" onClick={() => setReverting(r)}>미납으로</Button>
                   )}
                   <Button size="sm" variant="ghost" onClick={() => setEditing(r)} aria-label="수정"><Pencil className="size-4" /></Button>
                 </div>
@@ -175,6 +185,15 @@ export default function PaymentsPage() {
       </Card>
 
       <PayModal row={paying} onClose={() => setPaying(null)} onDone={() => { setPaying(null); load() }} />
+      <ConfirmDialog
+        open={!!reverting}
+        title="미납으로 되돌리기"
+        message={`${reverting?.student?.name} 학생의 ${reverting?.billing_month}월 수납 상태를 미납으로 되돌릴까요?\n저장된 납부일과 결제 수단 기록이 초기화됩니다.`}
+        confirmText="미납으로 변경"
+        danger
+        onConfirm={markUnpaid}
+        onClose={() => setReverting(null)}
+      />
       <EditModal row={editing} onClose={() => setEditing(null)} onDone={() => { setEditing(null); load() }} />
       <NoticeModal
         open={noticeOpen}
@@ -449,8 +468,10 @@ function NoticeModal({ open, rows, year, month, onClose, onDone }: {
                   className="size-4 accent-brand-600"
                 />
                 <span className="font-medium">{r.student?.name}</span>
-                <span className="text-xs text-slate-500">{r.student?.parent_phone}</span>
-                {r.notified_at && <span className="ml-auto text-xs text-amber-600">이전 발송 {r.notified_at.slice(5, 10).replace('-', '/')}</span>}
+                <span className="text-xs text-slate-500">{formatPhone(r.student?.parent_phone)}</span>
+                {r.notified_at && (
+                  <span className="ml-auto text-xs text-amber-600">이전 발송 {formatLocalMonthDay(r.notified_at)}</span>
+                )}
               </label>
               <p className="rounded-lg bg-white p-3 text-sm whitespace-pre-line shadow-sm">{textOf(r)}</p>
             </li>

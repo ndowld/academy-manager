@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { BellRing, CheckCheck, ClipboardCheck, MessageSquare, Send } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { ATTENDANCE_STATUSES, type AttendanceStatus } from '@/lib/constants'
 import { attendanceText, sendAlimtalk, type AlimtalkMessage } from '@/lib/alimtalk'
-import { cn, errorMessage, toDateString } from '@/lib/utils'
+import { cn, errorMessage, formatPhone, toDateString } from '@/lib/utils'
 import { useRoster } from '@/hooks/useRoster'
 import type { Attendance, ClassRoom, Student } from '@/types/database'
 import { ClassDatePicker } from '@/components/ClassDatePicker'
@@ -29,15 +29,22 @@ export default function AttendancePage() {
   const [autoNotify, setAutoNotify] = useState(false)
   const [bulkOpen, setBulkOpen] = useState(false)
   const [busy, setBusy] = useState(false)
+  const reqIdRef = useRef(0)
 
   useEffect(() => {
     if (rosterError) toast(errorMessage(rosterError), 'error')
   }, [rosterError, toast])
 
   const loadRecords = useCallback(async () => {
-    if (!classId) return setRecords({})
+    const reqId = ++reqIdRef.current
+    if (!classId) {
+      setRecords({})
+      setLoading(false)
+      return
+    }
     setLoading(true)
     const { data, error } = await supabase.from('attendance').select('*').eq('class_id', classId).eq('attend_date', date)
+    if (reqId !== reqIdRef.current) return
     if (error) toast(errorMessage(error), 'error')
     setRecords(Object.fromEntries((data ?? []).map((a) => [a.student_id, a])))
     setLoading(false)
@@ -257,7 +264,7 @@ export default function AttendancePage() {
         <ul className="space-y-2">
           {pendingNotify.map((s) => (
             <li key={s.id} className="rounded-xl bg-slate-50 p-3">
-              <p className="mb-1 text-xs text-slate-500">{s.name} 학부모 · {s.parent_phone}</p>
+              <p className="mb-1 text-xs text-slate-500">{s.name} 학부모 · {formatPhone(s.parent_phone)}</p>
               <p className="text-sm whitespace-pre-line">{buildMessage(s, records[s.id]).text}</p>
             </li>
           ))}

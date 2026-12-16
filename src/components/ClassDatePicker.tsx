@@ -32,15 +32,15 @@ export function ClassDatePicker({ date, onDateChange, classId, onClassChange }: 
   const todays = useMemo(() => classes.filter((c) => c.days_of_week.includes(dow)), [classes, dow])
   const others = useMemo(() => classes.filter((c) => !c.days_of_week.includes(dow)), [classes, dow])
 
-  // 선택된 반이 없거나 목록에 없으면, 그날 수업하는 첫 반을 자동 선택
+  // 날짜(요일)가 바뀌었을 때 현재 반이 그날 수업이 아니면 그날 수업하는 첫 반으로 자동 전환
   useEffect(() => {
     if (classes.length === 0) return
-    const current = classes.find((c) => c.id === classId)
-    if (!current) {
+    const currentInToday = todays.find((c) => c.id === classId)
+    if (currentInToday) {
+      onClassChange(currentInToday.id, currentInToday)
+    } else {
       const first = todays[0] ?? null
       onClassChange(first?.id ?? '', first)
-    } else {
-      onClassChange(current.id, current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classes, todays])

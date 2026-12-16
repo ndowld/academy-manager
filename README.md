@@ -60,7 +60,7 @@ Solapi 키는 **Supabase 시크릿에만 저장**되어 브라우저에 노출�
 
 1. **Edge Functions → Deploy a new function → Via Editor**
 2. 함수 이름 `send-alimtalk`, 코드에 `index.ts` 내용 전체 붙여넣기 → **Deploy**
-3. 함수 상세 → **Details** 탭에서 **Verify JWT with legacy secret** 을 **끄기**
+3. 함수 상세 → **Settings** 탭에서 **Verify JWT with legacy secret** 을 **끄고 Save changes**
    (함수 안에서 로그인 토큰을 직접 검증합니다)
 
 ### 방법 B. Supabase CLI
@@ -101,7 +101,7 @@ Solapi·카카오 채널·템플릿 준비 방법은 [docs/alimtalk-setup.md](do
 2. Supabase 주소·publishable 키는 `deploy.yml` 에 기본값으로 들어 있습니다. (공개돼도 되는 값, 데이터는 RLS 로 보호)
    다른 프로젝트를 쓰려면 **Settings → Secrets and variables → Actions → Variables** 에
    `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_ACADEMY_NAME` 을 만들면 그 값이 우선합니다.
-3. **Actions** 탭에서 실행 결과 확인 → `https://<GitHub 아이디>.github.io/<저장소 이름>/`
+3. **Actions** 탭에서 실행 결과 확인 → `https://<GitHub 아이디>.github.io/<저장소 이름>/` (현재: https://ndowld.github.io/academy-manager/)
 
 HashRouter(`/#/students`)를 사용하므로 새로고침해도 404 가 나지 않습니다.
 
